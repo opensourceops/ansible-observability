@@ -1,0 +1,40 @@
+---
+- name: Sample playbook generating OpenTelemetry spans
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    http_url: "https://httpbin.org/get"
+
+  tasks:
+    - name: Hello from Ansible
+      ansible.builtin.debug:
+        msg: "Hello from Ansible with OpenTelemetry callback"
+
+    - name: Simulate a short workload
+      ansible.builtin.wait_for:
+        timeout: 2
+
+    - name: HTTP GET to {{ http_url }}
+      ansible.builtin.uri:
+        url: "{{ http_url }}"
+        return_content: true
+      register: http_resp
+
+    - name: Show response status and length
+      ansible.builtin.debug:
+        msg: "HTTP status: {{ http_resp.status }}, length: {{ http_resp.content | length }}"
+
+    - name: Generate a few looped tasks
+      ansible.builtin.debug:
+        msg: "Loop item: {{ item }}"
+      loop: [1, 2, 3]
+
+    - name: Intentional non-fatal failure to demo error span
+      block:
+        - name: Try executing a command that will fail
+          ansible.builtin.command: bash -lc "exit 1"
+      rescue:
+        - name: Note the failure was handled
+          ansible.builtin.debug:
+            msg: "Handled failure in block/rescue"
